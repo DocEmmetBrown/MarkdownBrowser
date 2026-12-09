@@ -6,6 +6,9 @@ on:
     paths:
       - "native/**"
       - ".github/workflows/codeql-rust.yml"
+  # Unfiltered: the main ruleset requires CodeQL results on every pull request commit.
+  pull_request:
+    branches: [main]
   schedule:
     - cron: "37 4 * * 1"
   workflow_dispatch:

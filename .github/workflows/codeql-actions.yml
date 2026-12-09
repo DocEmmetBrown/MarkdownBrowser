@@ -6,6 +6,9 @@ on:
     paths:
       - ".github/workflows/**"
       - ".github/actions/**"
+  # Unfiltered: the main ruleset requires CodeQL results on every pull request commit.
+  pull_request:
+    branches: [main]
   schedule:
     - cron: "57 4 * * 1"
   workflow_dispatch:
