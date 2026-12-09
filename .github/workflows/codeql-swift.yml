@@ -36,13 +36,18 @@ jobs:
       - run: rustup toolchain install stable --profile minimal
       # The Xcode project is generated from project.yml, so autobuild finds nothing.
       - run: xcodegen generate
+      # Resolve packages before tracing starts: under the CodeQL tracer, SwiftPM's sandboxed
+      # manifest executables fail with "Bad CPU type in executable".
+      - run: |
+          xcodebuild -project MarkdownBrowser.xcodeproj -scheme MarkdownBrowser -derivedDataPath build \
+            -resolvePackageDependencies
       - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: swift
           build-mode: manual
       - run: |
           xcodebuild -project MarkdownBrowser.xcodeproj -scheme MarkdownBrowser -derivedDataPath build \
-            -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
+            -destination 'platform=macOS' -disableAutomaticPackageResolution CODE_SIGNING_ALLOWED=NO build
       - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: "/language:swift"
