@@ -1,0 +1,46 @@
+name: codeql-swift
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "MarkdownBrowser/**"
+      - "MarkdownBrowserTests/**"
+      - "project.yml"
+      - "scripts/**/*.swift"
+      - ".github/workflows/codeql-swift.yml"
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+jobs:
+  analyze:
+    name: analyze (swift)
+    runs-on: xcode-27
+    permissions:
+      security-events: write
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          xcodebuild -version
+      - run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.48.0/xcodegen.zip
+          echo "620c9f0dc10849f94728ab5df52d225ebab8187439dd6fee1925e59e80dff892  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - run: rustup toolchain install stable --profile minimal
+      # The Xcode project is generated from project.yml, so autobuild finds nothing.
+      - run: xcodegen generate
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: swift
+          build-mode: manual
+      - run: |
+          xcodebuild -project MarkdownBrowser.xcodeproj -scheme MarkdownBrowser -derivedDataPath build \
+            -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:swift"
