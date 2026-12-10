@@ -5,7 +5,7 @@ name: dependabot release
 # Runs when any check workflow finishes; the run that sees the last check pass does the merge.
 on:
   workflow_run:
-    workflows: [app, codeql-actions, codeql-rust, codeql-swift]
+    workflows: [app, codeql-actions, codeql-rust]
     types: [completed]
 
 permissions: {}
@@ -41,7 +41,7 @@ jobs:
           runs=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/check-runs" --paginate \
             --jq '.check_runs[] | [.name, .status, (.conclusion // "")] | @tsv')
           # CodeQL is the code scanning result that the main ruleset requires.
-          for name in test core "analyze (actions)" "analyze (rust)" "analyze (swift)" CodeQL; do
+          for name in test core "analyze (actions)" "analyze (rust)" CodeQL; do
             if ! grep -q "^$name"$'\tcompleted\t' <<< "$runs"; then
               echo "Waiting for $name on $HEAD_SHA; a later check workflow merges the pull request."
               exit 0
