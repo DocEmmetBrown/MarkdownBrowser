@@ -9,8 +9,10 @@ on:
       - "project.yml"
       - "scripts/**/*.swift"
       - ".github/workflows/codeql-swift.yml"
-  # No pull_request trigger while the repo is private (macOS runner minutes);
-  # codeql-actions and codeql-rust provide the CodeQL results the main ruleset requires.
+  # Unfiltered: the main ruleset requires every CodeQL configuration on main, Swift included,
+  # on every pull request.
+  pull_request:
+    branches: [main]
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
