@@ -72,7 +72,17 @@ jobs:
           fi
 
           # Fails if the branch moved since the tested commit; that new commit gets its own run.
-          gh pr merge "$pr" --merge --match-head-commit "$HEAD_SHA"
+          # Retries when another pull request was merged into main at the same moment.
+          for attempt in 1 2 3 4 5; do
+            if out=$(gh pr merge "$pr" --merge --match-head-commit "$HEAD_SHA" 2>&1); then
+              break
+            fi
+            printf '%s\n' "$out" >&2
+            if [[ "$out" != *"Base branch was modified"* ]] || (( attempt == 5 )); then
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
           merge_sha=$(gh pr view "$pr" --json mergeCommit --jq .mergeCommit.oid)
           gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$HEAD_BRANCH" || true
           echo "pr=$pr" >> "$GITHUB_OUTPUT"
