@@ -1,13 +1,18 @@
 name: dependabot release
 
-# Merges a Dependabot pull request once the app workflow (Rust and Swift tests) passes on its head commit,
+# Merges a Dependabot pull request once the Swift tests and every other check pass on its head commit,
 # then tags the next patch version on the merge commit and runs the release workflow for that tag.
+# Runs when any check workflow finishes; the run that sees the last check pass does the merge.
 on:
   workflow_run:
-    workflows: [app]
+    workflows: [app, codeql-actions, codeql-rust]
     types: [completed]
 
 permissions: {}
+
+# Checks finishing together must not merge the same pull request twice.
+concurrency:
+  group: dependabot-release-${{ github.event.workflow_run.head_branch }}
 
 jobs:
   release:
@@ -27,17 +32,34 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RUN_ID: ${{ github.event.workflow_run.id }}
       HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
       HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
     steps:
       - name: Merge pull request
         id: merge
         run: |
-          # A skipped Swift test job still lets the run succeed, so require it explicitly.
-          test=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --jq '.jobs[] | select(.name == "test") | .conclusion')
-          if [[ "$test" != success ]]; then
-            echo "::error::Swift tests did not pass for $HEAD_SHA (test job: ${test:-missing})"
+          runs=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/check-runs" --paginate \
+            --jq '.check_runs[] | [.name, .status, (.conclusion // "")] | @tsv')
+          # CodeQL is the code scanning result that the main ruleset requires.
+          for name in test core "analyze (actions)" "analyze (rust)" CodeQL; do
+            if ! grep -q "^$name"$'\tcompleted\t' <<< "$runs"; then
+              echo "Waiting for $name on $HEAD_SHA; a later check workflow merges the pull request."
+              exit 0
+            fi
+          done
+          if pending=$(grep -v $'\tcompleted\t' <<< "$runs"); then
+            echo "Waiting for checks on $HEAD_SHA:"
+            printf '%s\n' "$pending"
+            exit 0
+          fi
+          # A skipped Swift test job still lets the app run succeed, so require it explicitly.
+          if ! grep -q $'^test\tcompleted\tsuccess$' <<< "$runs"; then
+            echo "::error::Swift tests did not pass for $HEAD_SHA"
+            exit 1
+          fi
+          if failed=$(grep -Ev $'\t(success|skipped|neutral)$' <<< "$runs"); then
+            echo "::error::Checks did not pass on $HEAD_SHA"
+            printf '%s\n' "$failed"
             exit 1
           fi
 
@@ -47,27 +69,6 @@ jobs:
           if [[ -z "$pr" ]]; then
             echo "No open Dependabot pull request into main has head $HEAD_SHA; nothing to merge."
             exit 0
-          fi
-
-          # The main ruleset requires CodeQL results, which may finish after the tests.
-          deadline=$((SECONDS + 1800))
-          while :; do
-            runs=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/check-runs" --paginate \
-              --jq '.check_runs[] | [.name, .status, (.conclusion // "")] | @tsv')
-            if grep -q $'^CodeQL\t' <<< "$runs" && ! grep -qv $'\tcompleted\t' <<< "$runs"; then
-              break
-            fi
-            if (( SECONDS > deadline )); then
-              echo "::error::Timed out waiting for checks on $HEAD_SHA"
-              printf '%s\n' "$runs"
-              exit 1
-            fi
-            sleep 60
-          done
-          if failed=$(grep -Ev $'\t(success|skipped|neutral)$' <<< "$runs"); then
-            echo "::error::Checks did not pass on $HEAD_SHA"
-            printf '%s\n' "$failed"
-            exit 1
           fi
 
           # Fails if the branch moved since the tested commit; that new commit gets its own run.
