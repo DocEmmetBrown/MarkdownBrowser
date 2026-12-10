@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             WindowManager.shared.newWindow()
         }
         DispatchQueue.main.async { CommandLineToolInstaller.offerOnFirstLaunch() }
+        AppUpdater.shared.start()
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
