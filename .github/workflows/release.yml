@@ -42,3 +42,16 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.zip dist/*.sha256 "${flags[@]}"
         env:
           GH_TOKEN: ${{ github.token }}
+      # Sparkle's sign_update, pinned by checksum; keep it on the version in project.yml.
+      - run: |
+          curl -fsSL -o "$RUNNER_TEMP/sparkle.tar.xz" https://github.com/sparkle-project/Sparkle/releases/download/2.10.1/Sparkle-2.10.1.tar.xz
+          echo "1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27  $RUNNER_TEMP/sparkle.tar.xz" | shasum -a 256 -c -
+          mkdir "$RUNNER_TEMP/sparkle"
+          tar -xf "$RUNNER_TEMP/sparkle.tar.xz" -C "$RUNNER_TEMP/sparkle"
+      # Offers the release to the app's updater (see AppUpdater).
+      - run: scripts/publish-appcast.sh "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SPARKLE_BIN: ${{ runner.temp }}/sparkle/bin
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}

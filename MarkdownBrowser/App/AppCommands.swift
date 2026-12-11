@@ -5,6 +5,10 @@ struct AppCommands: Commands {
     private var windows: WindowManager { .shared }
 
     var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            CheckForUpdatesButton()
+        }
+
         CommandGroup(after: .appSettings) {
             Button("Install Command Line Tool…") { CommandLineToolInstaller.install() }
         }
@@ -65,6 +69,17 @@ struct AppCommands: Commands {
                 .keyboardShortcut(.upArrow, modifiers: [.command, .option])
             Button("Filter Files…") { windows.activeController?.showFilter() }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
+        }
+    }
+}
+
+private struct CheckForUpdatesButton: View {
+    private let updater = AppUpdater.shared
+
+    var body: some View {
+        if updater.isAvailable {
+            Button("Check for Updates…") { updater.checkForUpdates() }
+                .disabled(!updater.canCheckForUpdates)
         }
     }
 }

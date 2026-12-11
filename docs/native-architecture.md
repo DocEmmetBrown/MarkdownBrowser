@@ -55,7 +55,9 @@ engines. [Syntax-Notices.txt](../MarkdownBrowser/Resources/Syntax-Notices.txt)
 contains the redistribution notices for the extended grammar assets.
 [Rust-Notices.txt](../MarkdownBrowser/Resources/Rust-Notices.txt) and
 [SwiftMath-Notices.txt](../MarkdownBrowser/Resources/SwiftMath-Notices.txt) contain
-the notices for the statically linked Rust crates and SwiftMath.
+the notices for the statically linked Rust crates and SwiftMath;
+[Sparkle-Notices.txt](../MarkdownBrowser/Resources/Sparkle-Notices.txt) covers the
+embedded Sparkle updater.
 
 ## Data flow and document ownership
 

@@ -73,13 +73,13 @@ When updating `two-face`, regenerate the bundled [syntax notices](../MarkdownBro
 cargo run --locked --manifest-path native/Cargo.toml --example syntax_notices -- /path/to/two-face/LICENSE-MIT > MarkdownBrowser/Resources/Syntax-Notices.txt
 ```
 
-**Third-party notices.** The Rust crates and SwiftMath are statically linked into the app, so the app bundles their copyright notices and license texts. MPL-2.0 crates (UniFFI, cssparser, selectors, dtoa-short) also list where to get their source. After any `Cargo.lock` change, regenerate the [Rust notices](../MarkdownBrowser/Resources/Rust-Notices.txt) with [cargo-about](https://github.com/EmbarkStudios/cargo-about) (`brew install cargo-about`), configured by [about.toml](../native/about.toml) and [about.hbs](../native/about.hbs):
+**Third-party notices.** The Rust crates and SwiftMath are statically linked into the app, and Sparkle.framework is embedded in it, so the app bundles their copyright notices and license texts. MPL-2.0 crates (UniFFI, cssparser, selectors, dtoa-short) also list where to get their source. After any `Cargo.lock` change, regenerate the [Rust notices](../MarkdownBrowser/Resources/Rust-Notices.txt) with [cargo-about](https://github.com/EmbarkStudios/cargo-about) (`brew install cargo-about`), configured by [about.toml](../native/about.toml) and [about.hbs](../native/about.hbs):
 
 ```sh
 cargo about generate --frozen --fail --manifest-path native/mdb-core/Cargo.toml native/about.hbs -o MarkdownBrowser/Resources/Rust-Notices.txt
 ```
 
-A new dependency license must be added to `accepted` in `about.toml` after review. When updating SwiftMath, update the version, revision and license text in the [SwiftMath notices](../MarkdownBrowser/Resources/SwiftMath-Notices.txt).
+A new dependency license must be added to `accepted` in `about.toml` after review. When updating SwiftMath, update the version, revision and license text in the [SwiftMath notices](../MarkdownBrowser/Resources/SwiftMath-Notices.txt). When updating Sparkle, update its revision in `project.yml`, the tools URL and checksum in `release.yml`, and the [Sparkle notices](../MarkdownBrowser/Resources/Sparkle-Notices.txt).
 
 ## Common changes
 
@@ -128,6 +128,12 @@ git tag v0.2.0 && git push origin v0.2.0
 
 A tag pushed by a workflow doesn't trigger this; release it with `gh workflow run release.yml --ref v0.2.0`.
 
-Locally run `scripts/build-release.sh 0.2.0` (`SKIP_TESTS=1` skips tests). Builds are ad-hoc signed unless `DEVELOPER_ID_APPLICATION` is set. Notarization also needs `NOTARY_PROFILE` or the three `NOTARY_KEY_*`/issuer settings documented in that script; both the app and the disk image are notarized and stapled.
+Locally run `scripts/build-release.sh 0.2.0` (`SKIP_TESTS=1` skips tests). Builds are ad-hoc signed, without the hardened runtime, unless `DEVELOPER_ID_APPLICATION` is set. Notarization also needs `NOTARY_PROFILE` or the three `NOTARY_KEY_*`/issuer settings documented in that script; both the app and the disk image are notarized and stapled.
+
+**Updates.** The app updates itself with [Sparkle](https://sparkle-project.org) (`AppUpdater`). After creating the GitHub release, the workflow runs `scripts/publish-appcast.sh`, which adds the zip to `appcast.xml` on the `appcast` branch, the feed URL of Release builds. Tags with a suffix (`v0.2.0-rc1`) go on the `prerelease` channel, which the app offers unless **Include pre-releases** is off. Debug builds have no feed URL, so they never check.
+
+- Sparkle installs an update only if its zip and the appcast are signed with the EdDSA key whose public half is `SUPublicEDKey` in `project.yml`. The workflow signs with the `SPARKLE_ED_PRIVATE_KEY` secret; the maintainer's login keychain holds the key (Sparkle's `generate_keys --account MarkdownBrowser`, `-x` to export it).
+- Updates are ordered by `CFBundleVersion`, which the workflow sets to its run number. A local `build-release.sh` uses the commit count instead, so set `BUILD_NUMBER` when building a release locally.
+- To test the feed without publishing, set `APPCAST_FILE` (and `DOWNLOAD_URL`) for `publish-appcast.sh`, then point a Release build's `SUFeedURL` user default at a local HTTP server.
 
 `scripts/make-dmg.sh` builds the disk image: the app, an `Applications` symlink and the arrow background from `scripts/make-dmg-background.swift`. It scripts Finder to save the window layout, so it needs a logged-in session and, the first time, permission for your terminal to control Finder.
