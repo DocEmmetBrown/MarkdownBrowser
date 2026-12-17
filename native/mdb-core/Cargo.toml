@@ -21,7 +21,7 @@ ammonia = "4.2"
 scraper = "0.29"
 syntect = { version = "5.3", default-features = false, features = ["parsing", "default-themes", "regex-fancy"] }
 mermaid-rs-renderer = { version = "0.3", default-features = false }
-resvg = "0.50"
+resvg = "0.51"
 thiserror = "2"
 unicode-general-category = "1"
 regress = { version = "0.12.0", features = ["utf16"] }
