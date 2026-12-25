@@ -29,6 +29,10 @@ Release builds aren't signed with a Developer ID yet, so macOS blocks the first 
 xattr -dr com.apple.quarantine /Applications/MarkdownBrowser.app
 ```
 
+### Updates
+
+**MarkdownBrowser › Check for Updates…** installs new releases. On its second launch the app asks whether to check automatically; once it does, updates download in the background and install when you quit. Change this, or stop offering pre-releases, in **Settings › General › Updates**. Releases from before the updater was added need one manual update.
+
 ## Requirements
 
 | To run | To build |
