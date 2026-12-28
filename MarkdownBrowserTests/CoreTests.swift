@@ -409,3 +409,23 @@ import Testing
         #expect(try Data(contentsOf: url) == Data([0xEF, 0xBB, 0xBF]) + Data("baz\r\nbar baz\r\n".utf8))
     }
 }
+
+@MainActor
+@Suite struct AppUpdaterTests {
+    @Test func staysOffWithoutFeedURL() {
+        AppUpdater.shared.start()
+        #expect(!AppUpdater.shared.isAvailable)
+    }
+
+    @Test func offersPrereleaseChannelOnlyWhenIncluded() {
+        let defaults = UserDefaults.standard
+        let key = AppSettings.includePrereleaseUpdatesKey
+        let saved = defaults.object(forKey: key)
+        defer { defaults.set(saved, forKey: key) }
+
+        defaults.set(true, forKey: key)
+        #expect(AppUpdater.allowedChannels == [AppUpdater.prereleaseChannel])
+        defaults.set(false, forKey: key)
+        #expect(AppUpdater.allowedChannels.isEmpty)
+    }
+}

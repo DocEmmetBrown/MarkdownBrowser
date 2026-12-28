@@ -68,6 +68,18 @@
 	<string>Copyright © 2026 Guillaume Winter. MIT License.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>SUAutomaticallyUpdate</key>
+	<true/>
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>$(UPDATE_FEED_URL)</string>
+	<key>SUPublicEDKey</key>
+	<string>04cgKnVnu22IoNe+/XFCKnXXjEAJDpkb0TeShItRVf0=</string>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict>

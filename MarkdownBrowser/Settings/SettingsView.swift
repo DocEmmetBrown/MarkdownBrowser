@@ -51,9 +51,42 @@ private struct GeneralSettingsView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if AppUpdater.shared.isAvailable {
+                UpdateSettingsSection()
+            }
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct UpdateSettingsSection: View {
+    @Bindable private var updater = AppUpdater.shared
+    @AppStorage(AppSettings.includePrereleaseUpdatesKey) private var includePrereleases = true
+
+    private var version: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let short = info["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info["CFBundleVersion"] as? String ?? "?"
+        return "\(short) (\(build))"
+    }
+
+    var body: some View {
+        Section("Updates") {
+            Toggle("Check for updates automatically", isOn: $updater.automaticallyChecksForUpdates)
+            Toggle("Download and install updates automatically", isOn: $updater.automaticallyDownloadsUpdates)
+                .disabled(!updater.automaticallyChecksForUpdates)
+            Toggle("Include pre-releases", isOn: $includePrereleases)
+            LabeledContent("Version \(version)") {
+                Button("Check Now") { updater.checkForUpdates() }
+                    .disabled(!updater.canCheckForUpdates)
+            }
+            Text("Updates come from this project's GitHub releases and are installed only if they're signed with its release key. Pre-releases are test builds published before a version is final.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .onAppear { updater.refresh() }
     }
 }
 

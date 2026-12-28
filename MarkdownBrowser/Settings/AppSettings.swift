@@ -67,6 +67,7 @@ enum AppSettings {
     static let pageMarginsKey = "pageMargins"
     static let limitPageWidthKey = "limitPageWidth"
     static let loadRemoteMediaKey = "loadRemoteMedia"
+    nonisolated static let includePrereleaseUpdatesKey = "includePrereleaseUpdates"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -76,6 +77,7 @@ enum AppSettings {
             pageMarginsKey: PageMargins.none.rawValue,
             limitPageWidthKey: false,
             loadRemoteMediaKey: false,
+            includePrereleaseUpdatesKey: true,
         ])
     }
 
@@ -98,6 +100,11 @@ enum AppSettings {
     /// who opened the document, and when.
     static var loadRemoteMedia: Bool {
         UserDefaults.standard.bool(forKey: loadRemoteMediaKey)
+    }
+
+    /// Whether the updater also offers pre-release builds. Read by Sparkle off the main thread.
+    nonisolated static var includePrereleaseUpdates: Bool {
+        UserDefaults.standard.bool(forKey: includePrereleaseUpdatesKey)
     }
 
     static var appearance: AppearanceMode {

@@ -46,6 +46,16 @@ mkdir -p "$DIST"
 
 notary=()
 if [[ -n "${DEVELOPER_ID_APPLICATION:-}" ]]; then
+  # Xcode signs Sparkle.framework but not the helpers inside it, so sign them inside-out first
+  # (see https://sparkle-project.org/documentation/sandboxing/#code-signing). No --deep: the Downloader
+  # service keeps its own entitlements.
+  SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
+  for item in XPCServices/Installer.xpc XPCServices/Downloader.xpc Autoupdate Updater.app; do
+    codesign --force --options runtime --timestamp --preserve-metadata=entitlements \
+      --sign "$DEVELOPER_ID_APPLICATION" "$SPARKLE/Versions/B/$item"
+  done
+  codesign --force --options runtime --timestamp --sign "$DEVELOPER_ID_APPLICATION" "$SPARKLE"
+
   codesign --force --options runtime --timestamp \
     --entitlements MarkdownBrowser/MarkdownBrowser.entitlements \
     --sign "$DEVELOPER_ID_APPLICATION" "$APP"

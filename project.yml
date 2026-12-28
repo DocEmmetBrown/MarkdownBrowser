@@ -27,6 +27,10 @@ packages:
     url: https://github.com/mgriebling/SwiftMath.git
     # 1.7.3, pinned by commit: a tag can be moved, and the generated project's Package.resolved isn't tracked.
     revision: fa8244ed032f4a1ade4cb0571bf87d2f1a9fd2d7
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle.git
+    # 2.10.1, pinned by commit like SwiftMath.
+    revision: ab7d71291238df6e0492143b120c9b696a35f603
 
 targets:
   MdbCore:
@@ -58,6 +62,7 @@ targets:
     dependencies:
       - target: MdbCore
       - package: SwiftMath
+      - package: Sparkle
     sources:
       - path: MarkdownBrowser
         excludes:
@@ -74,6 +79,10 @@ targets:
         com.apple.security.files.user-selected.read-write: true
         com.apple.security.files.bookmarks.app-scope: true
         com.apple.security.network.client: true
+        # Lets Sparkle talk to its installer, which runs outside the sandbox.
+        com.apple.security.temporary-exception.mach-lookup.global-name:
+          - $(PRODUCT_BUNDLE_IDENTIFIER)-spks
+          - $(PRODUCT_BUNDLE_IDENTIFIER)-spki
     info:
       path: MarkdownBrowser/Info.plist
       properties:
@@ -84,6 +93,15 @@ targets:
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         NSPrincipalClass: NSApplication
         NSHumanReadableCopyright: "Copyright © 2026 Guillaume Winter. MIT License."
+        # Sparkle updates (see AppUpdater). Empty outside Release builds, which turns the updater off.
+        SUFeedURL: $(UPDATE_FEED_URL)
+        SUPublicEDKey: 04cgKnVnu22IoNe+/XFCKnXXjEAJDpkb0TeShItRVf0=
+        SURequireSignedFeed: true
+        SUVerifyUpdateBeforeExtraction: true
+        SUEnableInstallerLauncherService: true
+        # Once automatic checks are on, install updates without asking. Sparkle asks on the second launch
+        # whether to check automatically (SUEnableAutomaticChecks is left unset).
+        SUAutomaticallyUpdate: true
         CFBundleDocumentTypes:
           - CFBundleTypeName: Markdown Document
             CFBundleTypeRole: Editor
@@ -109,12 +127,20 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.guillaumewinter.MarkdownBrowser
         MARKETING_VERSION: "1.1"
         CURRENT_PROJECT_VERSION: "1"
-        ENABLE_HARDENED_RUNTIME: YES
+        # Off for ad-hoc builds: library validation would reject the embedded ad-hoc-signed Sparkle.framework,
+        # since each ad-hoc signature counts as a different team. build-release.sh enables it when signing
+        # with a Developer ID.
+        ENABLE_HARDENED_RUNTIME: NO
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # The Rust core (native/mdb-core), built into the products folder by native/build.sh.
         OTHER_LDFLAGS: $(inherited) -lmdb_core
         COMBINE_HIDPI_IMAGES: YES
+        UPDATE_FEED_URL: ""
+      configs:
+        Release:
+          # Published by scripts/publish-appcast.sh from the release workflow.
+          UPDATE_FEED_URL: https://raw.githubusercontent.com/DocEmmetBrown/MarkdownBrowser/appcast/appcast.xml
 
   MarkdownBrowserTests:
     type: bundle.unit-test
